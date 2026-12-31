@@ -8,7 +8,6 @@
     :root {
       --bg: #09090b;
       --panel: #111113;
-      --panel-2: #18181b;
       --border: #27272a;
       --text: #f4f4f5;
       --muted: #a1a1aa;
@@ -17,7 +16,6 @@
       --red: #ef4444;
       --red-bg: rgba(239, 68, 68, 0.14);
       --amber: #eab308;
-      --blue: #3b82f6;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -31,7 +29,6 @@
     }
     .wrap { max-width: 760px; margin: 0 auto; padding: 12px; }
 
-    /* Header */
     header {
       display: flex;
       flex-wrap: wrap;
@@ -81,7 +78,6 @@
     .btn.primary { background: #166534; border-color: var(--green); }
     .btn.danger { background: #7f1d1d; border-color: var(--red); }
 
-    /* Stats */
     .stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -98,7 +94,6 @@
     .stat .val { font-size: 18px; font-weight: 700; }
     .stat .lbl { font-size: 11px; color: var(--muted); }
 
-    /* Add form */
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -123,16 +118,23 @@
       outline: none;
     }
     input[type="text"]:focus, select:focus { border-color: #52525b; }
-    .checkbox-row {
+    .checkbox-group {
       display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
       align-items: center;
-      gap: 8px;
-      padding: 4px 0;
+    }
+    .checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-size: 13px;
+      color: var(--text);
+      margin: 0;
+      cursor: pointer;
     }
     .checkbox-row input { width: 16px; height: 16px; accent-color: var(--green); }
 
-    /* Filter chips */
     .filters {
       display: flex;
       gap: 6px;
@@ -152,7 +154,6 @@
     }
     .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
 
-    /* Entry list */
     .list { display: flex; flex-direction: column; gap: 8px; }
     .item {
       background: var(--panel);
@@ -184,6 +185,25 @@
       color: var(--muted);
     }
     .item-meta strong { color: var(--text); font-weight: 600; }
+    .pa-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 6px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .pa-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .pa-row input { width: 15px; height: 15px; accent-color: var(--green); }
     .item-actions {
       display: flex;
       align-items: center;
@@ -212,7 +232,6 @@
       border-radius: 8px;
     }
 
-    /* Toast */
     .toast {
       position: fixed;
       bottom: 16px;
@@ -229,7 +248,6 @@
     }
     .toast.show { display: block; }
 
-    /* Modal */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -303,11 +321,21 @@
           <label for="notesInput">הערה (אופציונלי)</label>
           <input type="text" id="notesInput" placeholder="מיקום / הערה" />
         </div>
-        <div class="full" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">
-          <label class="checkbox-row" style="margin:0;">
-            <input type="checkbox" id="loadedInput" checked />
-            <span>סמן כ"הוטען"</span>
-          </label>
+        <div class="full" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;">
+          <div class="checkbox-group">
+            <label class="checkbox-row">
+              <input type="checkbox" id="loadedInput" checked />
+              <span>הוטען</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="paItemInput" />
+              <span>נחתם פ״א (פריט)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="paBoxInput" />
+              <span>נחתם פ״א (קופסא שלי)</span>
+            </label>
+          </div>
           <button class="btn primary" onclick="confirmAddEntry()">+ הוסף ליומן</button>
         </div>
       </div>
@@ -427,6 +455,16 @@
               <span>טוען: <strong>${escapeHtml(item.loader_name || '—')}</strong></span>
               ${item.notes ? `<span>הערה: <strong>${escapeHtml(item.notes)}</strong></span>` : ''}
             </div>
+            <div class="pa-row">
+              <label>
+                <input type="checkbox" ${item.signed_pa_item ? 'checked' : ''} onchange="confirmTogglePa('${item.id}', 'signed_pa_item', this)" />
+                <span>נחתם פ״א על הפריט</span>
+              </label>
+              <label>
+                <input type="checkbox" ${item.signed_pa_box ? 'checked' : ''} onchange="confirmTogglePa('${item.id}', 'signed_pa_box', this)" />
+                <span>נחתם פ״א על הקופסא שלי</span>
+              </label>
+            </div>
             <div class="item-actions">
               <span class="time">${dt}</span>
               <button class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="confirmDelete('${item.id}')">מחק</button>
@@ -456,6 +494,8 @@
       const loader_name = document.getElementById('loaderInput').value.trim();
       const notes = document.getElementById('notesInput').value.trim();
       const is_loaded = document.getElementById('loadedInput').checked;
+      const signed_pa_item = document.getElementById('paItemInput').checked;
+      const signed_pa_box = document.getElementById('paBoxInput').checked;
 
       if (!serial_number) {
         showToast('הזן מספר סידורי');
@@ -463,7 +503,7 @@
       }
       openConfirm(`להוסיף "${equipment_type}" (מס״ד ${serial_number}) ליומן?`, async () => {
         const { error } = await sb.from('loading_entries').insert([{
-          equipment_type, serial_number, loader_name, notes, is_loaded
+          equipment_type, serial_number, loader_name, notes, is_loaded, signed_pa_item, signed_pa_box
         }]);
         if (error) {
           showToast('שגיאה בשמירה: ' + error.message);
@@ -471,6 +511,8 @@
         }
         document.getElementById('serialInput').value = '';
         document.getElementById('notesInput').value = '';
+        document.getElementById('paItemInput').checked = false;
+        document.getElementById('paBoxInput').checked = false;
         showToast('נוסף בהצלחה');
         await loadEntries();
       });
@@ -484,6 +526,24 @@
         const { error } = await sb
           .from('loading_entries')
           .update({ is_loaded: next, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) showToast('שגיאה בעדכון: ' + error.message);
+        else { showToast('עודכן'); await loadEntries(); }
+      });
+    }
+
+    function confirmTogglePa(id, field, checkboxEl) {
+      const item = entries.find(e => e.id === id);
+      if (!item) return;
+      const next = checkboxEl.checked;
+      const labelText = field === 'signed_pa_item' ? 'נחתם פ״א על הפריט' : 'נחתם פ״א על הקופסא שלי';
+      checkboxEl.checked = !next; // החזרה זמנית עד לאישור
+      openConfirm(`לעדכן "${labelText}" ל${next ? 'מסומן' : 'לא מסומן'} עבור ${item.equipment_type} (${item.serial_number})?`, async () => {
+        const payload = { updated_at: new Date().toISOString() };
+        payload[field] = next;
+        const { error } = await sb
+          .from('loading_entries')
+          .update(payload)
           .eq('id', id);
         if (error) showToast('שגיאה בעדכון: ' + error.message);
         else { showToast('עודכן'); await loadEntries(); }
@@ -517,7 +577,9 @@
     function copyWhatsApp() {
       const lines = ['*יומן טעינות - סיכום:*'];
       entries.forEach(e => {
-        lines.push(`${e.is_loaded ? '✅' : '⬜'} ${e.equipment_type} | מס״ד: ${e.serial_number || '—'}${e.loader_name ? ` | טוען: ${e.loader_name}` : ''}`);
+        const paItem = e.signed_pa_item ? ' | פ״א פריט: ✓' : '';
+        const paBox = e.signed_pa_box ? ' | פ״א קופסא: ✓' : '';
+        lines.push(`${e.is_loaded ? '✅' : '⬜'} ${e.equipment_type} | מס״ד: ${e.serial_number || '—'}${e.loader_name ? ` | טוען: ${e.loader_name}` : ''}${paItem}${paBox}`);
       });
       navigator.clipboard?.writeText(lines.join('\n'));
       showToast('סיכום הועתק לוואטסאפ');
