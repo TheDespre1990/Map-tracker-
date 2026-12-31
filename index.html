@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>יומן טעינות - מעקב חי</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #111113;
+      --panel-2: #18181b;
+      --border: #27272a;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #eab308;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.4;
+      padding-bottom: 40px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 12px; }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .conn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+    .dot.live { background: var(--green); }
+    .dot.err { background: var(--red); }
+
+    .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    button, select, input {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: #166534; border-color: var(--green); }
+    .btn.danger { background: #7f1d1d; border-color: var(--red); }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+    }
+    .stat .val { font-size: 18px; font-weight: 700; }
+    .stat .lbl { font-size: 11px; color: var(--muted); }
+
+    /* Add form */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .card-title { font-size: 13px; font-weight: 700; margin: 0 0 10px 0; color: var(--muted); }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 10px;
+      outline: none;
+    }
+    input[type="text"]:focus, select:focus { border-color: #52525b; }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 13px;
+    }
+    .checkbox-row input { width: 16px; height: 16px; accent-color: var(--green); }
+
+    /* Filter chips */
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+    .chip {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+
+    /* Entry list */
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .item-type {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .item-meta strong { color: var(--text); font-weight: 600; }
+    .item-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .badge.loaded { background: var(--green-bg); color: #4ade80; border-color: #166534; }
+    .badge.pending { background: var(--red-bg); color: #f87171; border-color: #7f1d1d; }
+    .time { font-size: 11px; color: var(--muted); }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 12px;
+      background: var(--panel);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      display: none;
+      z-index: 200;
+    }
+    .toast.show { display: block; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 300;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      width: 100%;
+      max-width: 340px;
+    }
+    .modal h3 { margin: 0 0 6px 0; font-size: 15px; }
+    .modal p { margin: 0 0 14px 0; color: var(--muted); font-size: 13px; }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>יומן טעינות</h1>
+        <span class="conn">
+          <span id="connDot" class="dot"></span>
+          <span id="connText">מתחבר...</span>
+        </span>
+      </div>
+      <div class="top-actions">
+        <button class="btn" onclick="copyShareLink()">העתק קישור</button>
+        <button class="btn" onclick="copyWhatsApp()">וואטסאפ</button>
+        <button class="btn danger" onclick="confirmClearAll()">נקה הכל</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="val" id="statTotal">0</div><div class="lbl">סה״כ רשומות</div></div>
+      <div class="stat"><div class="val" style="color:#4ade80" id="statLoaded">0</div><div class="lbl">הוטען</div></div>
+      <div class="stat"><div class="val" style="color:#f87171" id="statPending">0</div><div class="lbl">טרם הוטען</div></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">הוספת טעינה חדשה</h2>
+      <div class="form-grid">
+        <div>
+          <label for="eqType">סוג כלי</label>
+          <select id="eqType">
+            <option value="גרור">גרור</option>
+            <option value="יתממ">יתממ</option>
+            <option value="המנח">המנח</option>
+            <option value="סוואנה">סוואנה</option>
+            <option value="כוכב">כוכב</option>
+            <option value="זיק">זיק</option>
+          </select>
+        </div>
+        <div>
+          <label for="serialInput">מספר סידורי</label>
+          <input type="text" id="serialInput" placeholder="לדוגמה: 1234" />
+        </div>
+        <div>
+          <label for="loaderInput">שם הטוען</label>
+          <input type="text" id="loaderInput" placeholder="שם מלא / כינוי" />
+        </div>
+        <div>
+          <label for="notesInput">הערה (אופציונלי)</label>
+          <input type="text" id="notesInput" placeholder="מיקום / הערה" />
+        </div>
+        <div class="full" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">
+          <label class="checkbox-row" style="margin:0;">
+            <input type="checkbox" id="loadedInput" checked />
+            <span>סמן כ"הוטען"</span>
+          </label>
+          <button class="btn primary" onclick="confirmAddEntry()">+ הוסף ליומן</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filters" id="filterBar"></div>
+    <div class="list" id="entryList"></div>
+  </div>
+
+  <!-- חלונית אישור -->
+  <div id="confirmModal" class="modal-bg">
+    <div class="modal">
+      <h3>האם אתה בטוח?</h3>
+      <p id="confirmMsg">לאשר את הפעולה?</p>
+      <div class="modal-btns">
+        <button class="btn" onclick="closeConfirm()">ביטול</button>
+        <button class="btn primary" id="confirmYes">כן, בצע</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'https://fdtrghdaclpvoqvzrfoq.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_7-A8qoRk2QoQIYShVqEmxA_oN1XEzee';
+
+    const TYPES = ['הכל', 'גרור', 'יתממ', 'המנח', 'סוואנה', 'כוכב', 'זיק'];
+    const AIRCRAFT_TYPES = new Set(['כוכב', 'זיק']);
+
+    const PLANE_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`;
+    const GEAR_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+
+    let sb = null;
+    let entries = [];
+    let currentFilter = 'הכל';
+    let pendingFn = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function setConn(state, text) {
+      const dot = document.getElementById('connDot');
+      dot.className = 'dot' + (state === 'live' ? ' live' : state === 'err' ? ' err' : '');
+      document.getElementById('connText').textContent = text;
+    }
+
+    function openConfirm(msg, fn) {
+      pendingFn = fn;
+      document.getElementById('confirmMsg').textContent = msg;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+    function closeConfirm() {
+      pendingFn = null;
+      document.getElementById('confirmModal').classList.remove('open');
+    }
+    document.getElementById('confirmYes').onclick = async () => {
+      const fn = pendingFn;
+      closeConfirm();
+      if (fn) await fn();
+    };
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+
+    function renderFilters() {
+      const bar = document.getElementById('filterBar');
+      bar.innerHTML = TYPES.map(t => `
+        <button class="chip ${currentFilter === t ? 'active' : ''}" onclick="setFilter('${t}')">${t}</button>
+      `).join('');
+    }
+
+    function setFilter(t) {
+      currentFilter = t;
+      renderFilters();
+      renderList();
+    }
+
+    function renderList() {
+      const total = entries.length;
+      const loaded = entries.filter(e => e.is_loaded).length;
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statLoaded').textContent = loaded;
+      document.getElementById('statPending').textContent = total - loaded;
+
+      const filtered = currentFilter === 'הכל'
+        ? entries
+        : entries.filter(e => e.equipment_type === currentFilter);
+
+      const list = document.getElementById('entryList');
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty">אין עדיין טעינות להצגה${currentFilter !== 'הכל' ? ` תחת "${currentFilter}"` : ''}.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(item => {
+        const icon = AIRCRAFT_TYPES.has(item.equipment_type) ? PLANE_SVG : GEAR_SVG;
+        const dt = item.created_at ? new Date(item.created_at).toLocaleString('he-IL', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+        return `
+          <div class="item">
+            <div class="item-top">
+              <div class="item-type">${icon}<span>${escapeHtml(item.equipment_type)}</span></div>
+              <button class="badge ${item.is_loaded ? 'loaded' : 'pending'}" onclick="confirmToggle('${item.id}')">
+                ${item.is_loaded ? 'הוטען ✓' : 'טרם הוטען'}
+              </button>
+            </div>
+            <div class="item-meta">
+              <span>מס״ד: <strong>${escapeHtml(item.serial_number || '—')}</strong></span>
+              <span>טוען: <strong>${escapeHtml(item.loader_name || '—')}</strong></span>
+              ${item.notes ? `<span>הערה: <strong>${escapeHtml(item.notes)}</strong></span>` : ''}
+            </div>
+            <div class="item-actions">
+              <span class="time">${dt}</span>
+              <button class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="confirmDelete('${item.id}')">מחק</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadEntries() {
+      const { data, error } = await sb
+        .from('loading_entries')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) {
+        setConn('err', 'שגיאת טעינה');
+        showToast('שגיאה: ' + error.message);
+        return;
+      }
+      entries = data || [];
+      renderList();
+    }
+
+    function confirmAddEntry() {
+      const equipment_type = document.getElementById('eqType').value;
+      const serial_number = document.getElementById('serialInput').value.trim();
+      const loader_name = document.getElementById('loaderInput').value.trim();
+      const notes = document.getElementById('notesInput').value.trim();
+      const is_loaded = document.getElementById('loadedInput').checked;
+
+      if (!serial_number) {
+        showToast('הזן מספר סידורי');
+        return;
+      }
+      openConfirm(`להוסיף "${equipment_type}" (מס״ד ${serial_number}) ליומן?`, async () => {
+        const { error } = await sb.from('loading_entries').insert([{
+          equipment_type, serial_number, loader_name, notes, is_loaded
+        }]);
+        if (error) {
+          showToast('שגיאה בשמירה: ' + error.message);
+          return;
+        }
+        document.getElementById('serialInput').value = '';
+        document.getElementById('notesInput').value = '';
+        showToast('נוסף בהצלחה');
+        await loadEntries();
+      });
+    }
+
+    function confirmToggle(id) {
+      const item = entries.find(e => e.id === id);
+      if (!item) return;
+      const next = !item.is_loaded;
+      openConfirm(`לסמן את ${item.equipment_type} (${item.serial_number}) כ${next ? 'הוטען' : 'טרם הוטען'}?`, async () => {
+        const { error } = await sb
+          .from('loading_entries')
+          .update({ is_loaded: next, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) showToast('שגיאה בעדכון: ' + error.message);
+        else { showToast('עודכן'); await loadEntries(); }
+      });
+    }
+
+    function confirmDelete(id) {
+      const item = entries.find(e => e.id === id);
+      if (!item) return;
+      openConfirm(`למחוק את ${item.equipment_type} (${item.serial_number}) מהיומן?`, async () => {
+        const { error } = await sb.from('loading_entries').delete().eq('id', id);
+        if (error) showToast('שגיאה במחיקה: ' + error.message);
+        else { showToast('נמחק'); await loadEntries(); }
+      });
+    }
+
+    function confirmClearAll() {
+      if (!entries.length) return;
+      openConfirm('למחוק את כל הרשומות ביומן למשמרת חדשה?', async () => {
+        const { error } = await sb.from('loading_entries').delete().not('id', 'is', null);
+        if (error) showToast('שגיאה בניקוי: ' + error.message);
+        else { showToast('היומן נוקה'); await loadEntries(); }
+      });
+    }
+
+    function copyShareLink() {
+      navigator.clipboard?.writeText(location.href);
+      showToast('הקישור הועתק');
+    }
+
+    function copyWhatsApp() {
+      const lines = ['*יומן טעינות - סיכום:*'];
+      entries.forEach(e => {
+        lines.push(`${e.is_loaded ? '✅' : '⬜'} ${e.equipment_type} | מס״ד: ${e.serial_number || '—'}${e.loader_name ? ` | טוען: ${e.loader_name}` : ''}`);
+      });
+      navigator.clipboard?.writeText(lines.join('\n'));
+      showToast('סיכום הועתק לוואטסאפ');
+    }
+
+    function init() {
+      renderFilters();
+      renderList();
+      if (!window.supabase) {
+        setConn('err', 'Supabase לא נטען');
+        return;
+      }
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      loadEntries().then(() => setConn('live', 'מחובר בזמן אמת'));
+
+      sb.channel('loading_entries_live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'loading_entries' }, () => {
+          loadEntries();
+        })
+        .subscribe();
+    }
+
+    init();
+  </script>
+</body>
+</html>
